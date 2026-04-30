@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+################################################################################
+# Analyze Line Counts
+################################################################################
+#
+# OVERVIEW
+# --------
+# Run scc on each app submodule and save per-repo JSON output to analyses/.
+#
+# USAGE
+# -----
+#   bin/analyze-line-counts
+#
+# DEPENDENCIES
+# ------------
+#   scc (https://github.com/boyter/scc)
+#
+# OUTPUT
+# ------
+#   analyses/line-counts/<repo-name>.json  — per-repo scc JSON output
+#
+################################################################################
+
+# Colors
+green='\033[0;32m'
+yellow='\033[0;33m'
+nc='\033[0m'
+
+OUTPUT_DIR="analyses/line-counts"
+
+################################################################################
+# Main Orchestration
+################################################################################
+
+main() {
+  check_dependencies
+  mkdir -p "$OUTPUT_DIR"
+
+  local processed=0
+  local skipped=0
+
+  for dir in apps/*/; do
+    local name
+    name="$(basename "$dir")"
+
+    if [[ ! -d "$dir/.git" && ! -f "$dir/.git" ]]; then
+      log_warn "Skipping $name (not initialized)"
+      ((skipped++)) || true
+      continue
+    fi
+
+    ((processed++)) || true
+    log "[$processed] $name"
+    scc --format json --no-cocomo --sort code "$dir" > "$OUTPUT_DIR/$name.json"
+  done
+
+  echo ""
+  echo "Done. Processed $processed repos, skipped $skipped."
+  echo "Results in $OUTPUT_DIR/"
+}
+
+################################################################################
+# Helper Functions
+################################################################################
+
+log() { echo -e "${green}==>${nc} ${1}" >&2; }
+log_warn() { echo -e "${yellow}==>${nc} ${1}" >&2; }
+
+check_dependencies() {
+  if ! command -v scc &>/dev/null; then
+    echo "Error: scc is not installed. Install it with: brew install scc" >&2
+    exit 1
+  fi
+}
+
+################################################################################
+# Script Execution
+################################################################################
+
+main "$@"
