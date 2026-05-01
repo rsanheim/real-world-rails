@@ -29,7 +29,7 @@
 [submodule "apps/storytime"]
 	path = apps/storytime
 	url = git@github.com:FlyoverWorks/storytime.git
-	branch = master
+	branch = main
 [submodule "apps/refinerycms"]
 	path = apps/refinerycms
 	url = git@github.com:refinery/refinerycms.git
